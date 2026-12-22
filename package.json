@@ -1,7 +1,7 @@
 {
   "name": "ai-study-room",
   "productName": "AI 書房",
-  "version": "0.9.4",
+  "version": "0.10.0",
   "private": true,
   "description": "像素風書房：看 Claude Code 和 Codex 在做什麼、有沒有在等我",
   "license": "MIT",

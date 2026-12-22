@@ -2,7 +2,9 @@
 
 格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號遵循[語意化版本](https://semver.org/lang/zh-TW/)。
 
-## [未發佈]
+## [0.10.0] - 2026-12-22
+
+讓書房更適合放鬆。
 
 ### 新增
 - 放空模式：收起文字和按鈕，只留下房間、角色和貓，燈光轉暗偏暖。可以自己按，全螢幕時滑鼠停 1 分鐘也會自動進入。
@@ -31,4 +33,5 @@
 - 安裝檔沒有程式簽章，Windows 會跳出警告。
 - 多螢幕、使用電池和長時間執行的情況測試得還不多。
 
+[0.10.0]: https://github.com/Goodstuffchen/ai-study-room/releases/tag/v0.10.0
 [0.9.4]: https://github.com/Goodstuffchen/ai-study-room/releases/tag/v0.9.4
