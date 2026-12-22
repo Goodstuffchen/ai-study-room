@@ -50,6 +50,6 @@ npm test
 
 1. 更新 `package.json` 的版本和 `CHANGELOG.md`。
 2. 合併到 `main`，確認測試通過。
-3. 推送同樣版本的標籤，例如 `v0.9.4`。GitHub 會自動測試、打包，並發佈安裝檔和檢查碼。
+3. 到 GitHub 的 Actions → 發佈 → Run workflow。它會自動測試、打包、建立標籤，並發佈安裝檔和檢查碼。同一個版本不能發佈兩次。
 
 要在自己的電腦打包時，執行 `npm run dist`，結果在 `dist/`。環境變數 `ELECTRON_RUN_AS_NODE` 不能設定。

@@ -1,8 +1,11 @@
-# 推送 v1.2.3 這樣的標籤時，在 GitHub 的電腦上打包並發佈。
+# 在 Actions 頁面按「Run workflow」，或推送 v1.2.3 這樣的標籤，就會在 GitHub 的電腦上打包並發佈。
+# 版本取自 package.json；按按鈕時，標籤會自動建立。
 # 1.0.0 以前的版本標成測試版。更新內容取自 CHANGELOG.md。
 name: 發佈
 on:
   push: { tags: ['v*.*.*'] }
+  workflow_dispatch:
+concurrency: { group: release, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   release:
@@ -15,8 +18,18 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 24 }
-      - name: 標籤要和 package.json 的版本一樣
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - name: 決定版本，並確認可以發佈
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "$tag" ] || { echo "::error::標籤 $GITHUB_REF_NAME 和 package.json 的 $tag 不一樣"; exit 1; }
+          else
+            [ "$GITHUB_REF_NAME" = main ] || { echo "::error::只能從 main 發佈"; exit 1; }
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then echo "::error::$tag 已經發佈過，請先更新 package.json 的版本"; exit 1; fi
+          node tools/release-notes.js "${tag#v}" > /dev/null
+          echo "TAG=$tag" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm test
       - run: npm run check:private
@@ -25,9 +38,9 @@ jobs:
       - name: 產生檢查碼和更新內容
         run: |
           cd dist && sha256sum AI-Study-Room-Setup-*.exe > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
-          node tools/release-notes.js "${GITHUB_REF_NAME#v}" > dist/notes.md
+          node tools/release-notes.js "${TAG#v}" > dist/notes.md
       - name: 發佈
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          pre=""; case "$GITHUB_REF_NAME" in v0.*) pre="--prerelease";; esac
-          gh release create "$GITHUB_REF_NAME" dist/AI-Study-Room-Setup-*.exe dist/SHA256SUMS.txt --title "AI 書房 $GITHUB_REF_NAME" --notes-file dist/notes.md --verify-tag $pre
+          pre=""; case "$TAG" in v0.*) pre="--prerelease";; esac
+          gh release create "$TAG" dist/AI-Study-Room-Setup-*.exe dist/SHA256SUMS.txt --title "AI 書房 $TAG" --notes-file dist/notes.md --target "$GITHUB_SHA" $pre
