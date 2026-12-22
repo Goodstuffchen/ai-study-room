@@ -297,7 +297,7 @@
       R('#6c7690', x + 1, y - 6, 6, 5);
     }
   }
-  function assistant(R, color, x, y, tool, frame, overloaded) {
+  function assistant(R, color, x, y, frame, overloaded) {
     R('#d7af94', x + 8, y + 6, 7, 1);
     R('#b59b96', x + 2, y, 9, 8);
     R('#cfafa6', x + 1, y - 2, 3, 4);
@@ -319,6 +319,8 @@
       R('#ae674a', x + 15, y + 1, 4, 4);
       R('#649593', x + 19, y - 1, 4, 6);
     }
+  }
+  function toolSign(R, x, y, tool) {
     const k = x + 3, top = y - 14;
     R(INK, k - 2, top - 2, 12, 12);
     R(PAPER, k - 1, top - 1, 10, 10);
@@ -438,7 +440,29 @@
       warpedFace(R, x + 10, y - 1, focus, (a, b) => [a, 19 - b]);
     }
   }
-  function render(g, backdrop, state, positions, frame, moving, light, activity, cat, today, cheer) {
+  // 我的座位上的小提燈，平常沒點。放空時有人在等才慢慢亮起來，代替名牌和文字
+  function lantern(R, on) {
+    const x = 294, y = 211;
+    R(BRASS, x + 4, y - 4, 4, 1); R(BRASS, x + 3, y - 3, 1, 3); R(BRASS, x + 8, y - 3, 1, 3);
+    R(INK, x, y, 12, 17); R('#b58548', x + 1, y, 10, 2); R('#b58548', x + 1, y + 14, 10, 3);
+    R(mix('#6b5a4c', '#ffcf7a', on), x + 2, y + 3, 8, 10); R(mix('#7d6a59', '#fff2bd', on), x + 4, y + 6, 4, 6);
+    R('#8f6637', x + 1, y + 2, 1, 12); R('#8f6637', x + 10, y + 2, 1, 12);
+  }
+  // 放空的光線：整間轉暗偏暖，提燈和等我的角色身邊留著光
+  function mood(g, calm, callers) {
+    if (calm.level) {
+      g.save(); g.globalAlpha = calm.level; g.globalCompositeOperation = 'multiply';
+      g.fillStyle = '#c9a78c'; g.fillRect(0, 0, W, H); g.restore();
+    }
+    if (!calm.lamp) return;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ff9d3d'; g.globalAlpha = .038 * calm.lamp;
+    for (const [x, y, size] of [[300, 218, 72], ...callers.map((p) => [p.x, p.y - 14, 48])]) {
+      for (let r = size; r >= 12; r -= 12) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+    }
+    g.restore();
+  }
+  // calm：level 是淡到幾分，lamp 是提燈多亮，hearth 是放空時帶出的柴火
+  function render(g, backdrop, state, positions, frame, moving, light, activity, cat, today, cheer, calm = { level: 0, lamp: 0, hearth: false }) {
     g.drawImage(backdrop, 0, 0);
     const R = drawRect(g), S = window.Sprites, spots = [];
     const drawCat = () => {
@@ -469,8 +493,9 @@
       }
     };
     if (moving) window.RoomDecor.drift(R, today.season, frame, light.darkness);
-    window.RoomDecor.holiday(R, today.holiday, frame, moving, light.darkness, state.audio?.stove);
+    window.RoomDecor.holiday(R, today.holiday, frame, moving, light.darkness, state.audio?.stove || calm.hearth);
     if (state.audio?.stove) window.RoomDecor.stove(g, R, frame, moving, state.audio.fire, light.darkness);
+    else if (calm.hearth) { g.save(); g.globalAlpha = calm.level; window.RoomDecor.stove(g, R, frame, moving, true, light.darkness); g.restore(); }
     if (cheer?.n === 1 && state.books.length) window.RoomDecor.glow(R, layoutBooks(state.books)[0], cheer.t);
     books(R, state.books);
     if (!cat.floor) drawCat();
@@ -489,13 +514,18 @@
         const overloaded = i === 0 && activity?.kind === 'mouseBooks' && activity.target === p.a.id;
         spots.push({ role: 'mouse', x, y: 218 + Math.floor(i / 2) * 21, w: 27, h: 14 });
         assistant(R, p.a.color, x, 221 + Math.floor(i / 2) * 21 + (overloaded ? Math.floor(frame / 2) % 2 : 0),
-          tool, moving ? frame : 0, overloaded);
+          moving ? frame : 0, overloaded);
+        g.globalAlpha = 1 - calm.level;
+        toolSign(R, x, 221 + Math.floor(i / 2) * 21, tool);
+        g.globalAlpha = 1;
       });
       if (active.length > 4) {
         const label = '+' + (active.length - 4);
+        g.globalAlpha = 1 - calm.level;
         R(INK, base + 79, 226, 27, 15);
         R(PAPER, base + 80, 227, 25, 13);
         g.font = 'bold 9px monospace'; g.fillStyle = INK; g.textAlign = 'center'; g.fillText(label, base + 93, 236);
+        g.globalAlpha = 1;
       }
     }
     for (const p of positions.filter((p) => p.place === 'bell' || p.place === 'walk')) actor(p);
@@ -516,6 +546,7 @@
     R('#f1ddba', 449, 218, 12, 10);
     R('#9e6748', 451, 218, 8, 2);
     R('#f1ddba', 461, 220, 3, 5);
+    lantern(R, calm.lamp);
     const callers = positions.filter((p) => p.a.status === 'waiting' && p.place === 'bell');
     for (const p of callers) {
       if (p.a.urge === 3) sign(R, p, frame, moving);
@@ -533,6 +564,7 @@
       R('#ffe2a6', 329, 216, 3, 1); R('#ffe2a6', 355, 216, 3, 1);
       R('#ffe2a6', 343, 210, 2, 3);
     }
+    mood(g, calm, callers);
     return spots;
   }
   window.RoomArt = { W, H, lightAt, background, render, layoutBooks };

@@ -46,13 +46,13 @@
       }
     } },
   };
-  function startLoop(ctx, out, name) {
+  function startLoop(ctx, out, name, fade = .45) {
     const { seconds, cut, level, make } = LOOPS[name];
     const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
     source.buffer = fill(ctx, seconds, 2, make); source.loop = true;
     filter.type = 'lowpass'; filter.frequency.value = cut; filter.Q.value = .45;
     gain.gain.setValueAtTime(0, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(level, ctx.currentTime + .45);
+    gain.gain.linearRampToValueAtTime(level, ctx.currentTime + fade);
     source.connect(filter).connect(gain).connect(out);
     source.start();
     return { source, filter, gain };
@@ -102,32 +102,32 @@
     if (context.state === 'suspended') context.resume().catch(() => {});
     return context;
   }
-  function stopLoop(name) {
+  function stopLoop(name, fade) {
     const { source, filter, gain } = playing.get(name), now = context.currentTime;
     playing.delete(name);
     gain.gain.cancelAndHoldAtTime(now);
-    gain.gain.linearRampToValueAtTime(0, now + .25);
-    source.stop(now + .26);
+    gain.gain.linearRampToValueAtTime(0, now + fade);
+    source.stop(now + fade + .01);
     source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
   }
   function nextBird(first) {
     birds = setTimeout(() => { chirp(audio(), master); nextBird(); }, first ? 1200 : 7000 + Math.random() * 17000);
   }
-  // sky：day 鳥叫、night 蟲鳴、cold 冬夜的風
-  function update({ rain, pages, fire, outside, volume = 60 } = {}, sky = 'day') {
+  // sky：day 鳥叫、night 蟲鳴、cold 冬夜的風。fade 是淡入或淡出幾秒，沒給就很快
+  function update({ rain, pages, fire, outside, volume = 60 } = {}, sky = 'day', fade) {
     const on = !document.hidden && volume > 0;
     const wanted = new Set(on ? [rain && 'rain', fire && 'fire', outside && sky === 'night' && 'crickets', outside && sky === 'cold' && 'wind'].filter(Boolean) : []);
     const wantsBirds = on && outside === true && sky === 'day';
     pagesWanted = on && pages === true;
-    for (const name of [...playing.keys()]) if (!wanted.has(name)) stopLoop(name);
-    for (const name of wanted) if (!playing.has(name)) playing.set(name, startLoop(audio(), (audio(), master), name));
+    for (const name of [...playing.keys()]) if (!wanted.has(name)) stopLoop(name, fade ?? .25);
+    for (const name of wanted) if (!playing.has(name)) playing.set(name, startLoop(audio(), (audio(), master), name, fade));
     if (wantsBirds && birds === null) { audio(); nextBird(true); }
     if (!wantsBirds && birds !== null) { clearTimeout(birds); birds = null; }
     if (!pagesWanted && page1) { page1.source.stop(); page1 = null; }
     if (context) {
       if (on) master.gain.setTargetAtTime(loudness(volume), context.currentTime, .04);
       // 都沒聲音時讓音訊裝置休息
-      if (!playing.size && !wantsBirds && !pagesWanted) sleep ??= setTimeout(() => context.suspend().catch(() => {}), 1500);
+      if (!playing.size && !wantsBirds && !pagesWanted) sleep ??= setTimeout(() => context.suspend().catch(() => {}), 1500 + (fade ?? 0) * 1000);
     }
   }
   function page() {

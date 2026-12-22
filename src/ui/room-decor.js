@@ -117,7 +117,7 @@
         const h = 3 + Math.round((moving ? Math.abs(Math.sin(frame * .31 + i * 1.7) + Math.sin(frame * .17 + i * 2.9)) : 1) * 2.6);
         R('#e8622c', x + 5 + i * 2, y + 16 - h, 3, h); R('#ffb347', x + 6 + i * 2, y + 16 - Math.max(1, h - 3), 1, Math.max(1, h - 3));
       }
-      g.save(); g.globalAlpha = .55 + dark * 1.4; g.fillStyle = '#ff9a4712';
+      g.save(); g.globalAlpha *= Math.min(1, .55 + dark * 1.4); g.fillStyle = '#ff9a4712';
       for (let r = 34; r >= 14; r -= 5) { g.beginPath(); g.arc(x + 11, y + 14, r + (moving ? Math.floor(frame / 5) % 2 : 0), 0, Math.PI * 2); g.fill(); }
       g.restore();
     }

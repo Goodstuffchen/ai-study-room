@@ -189,7 +189,7 @@ function welcomeBack(from) {
 }
 // 書房開著就寫在書房裡，否則用窄條旁的泡泡
 function say(text, ms) {
-  if (room) { room.banner = { id: Date.now(), text, ms }; pushRoom(); } else { closeCard(); openBubble(text, ms); }
+  if (room) { room.banner = { id: Date.now(), text, ms, hint: ms === HINT }; pushRoom(); } else { closeCard(); openBubble(text, ms); }
 }
 
 /* ---------- 書房 ---------- */
@@ -205,7 +205,8 @@ function pace() {
 let previewVolume = null;
 function roomAudio() {
   const view = settingsView(config), on = !config.muted;
-  return { ...Object.fromEntries(SOUNDS.map((name) => [name, view[name] && on])), volume: previewVolume ?? view.volume, stove: view.fire };
+  return { ...Object.fromEntries(SOUNDS.map((name) => [name, view[name] && on])), volume: previewVolume ?? view.volume, stove: view.fire,
+    calm: on && view.calmSound && !SOUNDS.some((name) => view[name]) }; // 沒選環境音的人，自己按放空時才有聲音
 }
 function toggleMute() { config.muted = !config.muted; store('config.json', config); pushRoom(); }
 function pushRoom() {
@@ -219,6 +220,7 @@ function pushRoom() {
     usage: quotaLines(), banner: room.banner, nicknames: nicknamesOf(config),
     cheer: room.window.isVisible() && away.at === null ? study.cheer() : null,
     mini: room.mini, pace: pace(), holidays: settingsView(config).holidays,
+    autoCalm: !room.mini && settingsView(config).autoCalm, calmAfter: MIN / SPEED, busy: Boolean(card || settingsWindow),
   };
   const data = JSON.stringify(state);
   if (data === room.sent) return;

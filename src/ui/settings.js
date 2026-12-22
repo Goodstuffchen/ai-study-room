@@ -2,7 +2,7 @@ const form = document.getElementById('settings'), fields = form.elements;
 const shortcuts = ['shortcut', 'jumpShortcut'], hint = (name) => document.getElementById(name + '-hint');
 const error = document.getElementById('error');
 const save = document.getElementById('save');
-const switches = ['rain', 'pages', 'fire', 'outside', 'notificationSound', 'launchAtLogin', 'holidays'];
+const switches = ['rain', 'pages', 'fire', 'outside', 'notificationSound', 'launchAtLogin', 'holidays', 'autoCalm', 'calmSound'];
 const roles = ['claude', 'codex', 'mouse', 'cat'];
 let defaults, audible = false;
 

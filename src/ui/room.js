@@ -12,7 +12,8 @@ const backdrop = document.createElement('canvas');
 backdrop.width = Art.W;
 backdrop.height = Art.H;
 const backgroundContext = backdrop.getContext('2d', { alpha: false });
-const activities = new window.RoomActivities(), cat = new window.RoomCat();
+const activities = new window.RoomActivities(), cat = new window.RoomCat(), calm = new window.RoomCalm(performance.now());
+let lamp = 0, hearth = false, paintedAt = 0;
 const audio = window.RoomAudio;
 
 const places = {
@@ -52,7 +53,11 @@ function createActor(id) {
 function label(entry, a) {
   const nick = state.nicknames?.[a.agent] || '';
   entry.button.setAttribute('aria-label', `${nick && nick + '．'}${a.name}，${a.text}`);
-  entry.button.title = a.text;
+  const loud = a.urge >= 2; // 等滿 5 分鐘，放空時也看得到
+  entry.button.title = calm.mode && !loud ? '' : a.text;
+  entry.button.classList.toggle('loud', loud);
+  const waited = a.text.slice(a.text.indexOf('・') + 1);
+  if (entry.since && entry.since.textContent !== waited) entry.since.textContent = waited;
   if (entry.status === a.status && entry.name === a.name && entry.nick === nick) return;
   const plate = document.createElement('span'), name = document.createElement('span');
   plate.className = 'nameplate';
@@ -65,7 +70,9 @@ function label(entry, a) {
     name.style.marginLeft = '-6px';
     plate.append(own);
   }
-  plate.append(name);
+  entry.since = document.createElement('span');
+  entry.since.className = 'since'; entry.since.textContent = waited;
+  plate.append(name, entry.since);
   entry.button.dataset.status = a.status;
   entry.button.replaceChildren(plate);
   entry.status = a.status;
@@ -84,13 +91,36 @@ function point(entry, now) {
   };
 }
 // 窗外的聲音跟著天色：白天鳥叫，晚上蟲鳴，冬天晚上只有風
-function soundscape() {
-  audio.update(paused() ? {} : state.audio, !light || light.darkness < .2 ? 'day' : today.season === 'winter' ? 'cold' : 'night');
+function soundscape(fade) {
+  const extra = calm.mode === 'manual' && state.audio?.calm ? { fire: true, outside: true } : {};
+  audio.update(paused() ? {} : { ...state.audio, ...extra }, !light || light.darkness < .2 ? 'day' : today.season === 'winter' ? 'cold' : 'night', fade);
+}
+// 放空模式。mode：manual 自己按的、auto 停 1 分鐘進入的、null 離開
+function setCalm(mode) { if (calm.set(mode, performance.now())) calmChanged(); }
+function calmChanged() {
+  const on = calm.mode !== null;
+  document.body.classList.toggle('calm', on);
+  if (on) { hearth = calm.mode === 'manual' && state.audio?.calm === true; document.activeElement?.blur(); }
+  soundscape(on ? 3 : 1.5);
+  for (const a of state.shown) label(actors.get(a.id), a);
+  if (!on) { showBanner(); startCheer(); }
+  paint();
+}
+function calmTick(now) {
+  const waits = state.shown.some((a) => a.status === 'waiting' || a.status === 'seen');
+  if (calm.rest(now, state.autoCalm === true && !state.busy && !waits && !document.hidden, state.calmAfter)) calmChanged();
+  const level = calm.level(now, still()), urge = Math.max(0, ...state.shown.map((a) => a.urge || 0));
+  if (!level) hearth = false;
+  // 提燈約 8 秒慢慢亮起來，等滿 5 分鐘再亮一點
+  const goal = !calm.mode || !urge ? 0 : urge >= 2 ? 1 : .65, reach = Math.min(1, (now - paintedAt) / 1000) / (calm.mode ? 8 : .5);
+  paintedAt = now;
+  lamp = still() ? goal : lamp + Math.max(-reach, Math.min(reach, goal - lamp));
+  return { level, lamp, hearth };
 }
 // 小慶祝：第 1 本 2 秒、第 10 本 4 秒。減少動態時只讓牌子變金色
 let cheering = null;
 function startCheer() {
-  if (!state.cheer || cheering || document.hidden || paused()) return;
+  if (!state.cheer || cheering || calm.mode || document.hidden || paused()) return;
   const n = state.cheer, ms = n === 1 ? 2000 : 4000;
   cheering = { n, ms, start: performance.now() };
   study.send('cheered', n);
@@ -99,7 +129,7 @@ function startCheer() {
   setTimeout(() => { cheering = null; sign.classList.remove('gold'); paint(); }, ms);
 }
 function paint() {
-  const now = performance.now();
+  const now = performance.now(), quiet = calmTick(now);
   const realNow = new Date(), minute = Math.floor(realNow.getTime() / 60000) + (state.holidays ? '+' : '');
   if (minute !== clockMinute) {
     clockMinute = minute;
@@ -132,7 +162,7 @@ function paint() {
     else if (cheer.t < .5) seat.y -= Math.abs(Math.sin(cheer.t * Math.PI * 4)) * 9;
   }
   const spots = Art.render(g, backdrop, state, positions, Math.floor(now * 12 / 1000), moving, light, activity,
-    seat, today, cheer);
+    seat, today, cheer, quiet);
   placeCritters(spots);
 }
 // 貓和老鼠畫在畫布上，這裡放看不見的感應區：滑鼠移上去看名字，右鍵改暱稱
@@ -194,12 +224,22 @@ function placeBooks() {
     return el;
   }));
 }
+// 放空時只回應剛按的快捷鍵（hint），其他的等離開放空再說
+function showBanner() {
+  if (!state.banner || state.banner.id === lastBanner || (calm.mode && !state.banner.hint)) return;
+  lastBanner = state.banner.id;
+  banner.textContent = state.banner.text;
+  banner.classList.toggle('hint', state.banner.hint);
+  banner.hidden = false;
+  window.linger(banner, state.banner.ms, () => { banner.hidden = true; });
+}
 function pet() {
   if (!cat.react(performance.now())) return;
   paint();
   setTimeout(paint, window.REACT + 20); // 動畫停著時也要收回來
 }
 function updateMotion() {
+  document.body.classList.toggle('still', reduced());
   motion.setAttribute('aria-pressed', String(reduced()));
   clearInterval(timer);
   timer = document.hidden || paused() ? null : setInterval(paint, reduced() ? 1000 : 1000 / 12 / (state.pace ?? 1));
@@ -207,10 +247,11 @@ function updateMotion() {
 }
 study.onState((next) => {
   const now = performance.now(), wasReduced = reduced(), oldPace = state.pace;
-  const oldBooks = state.books.length;
+  const oldBooks = state.books.length, opened = next.busy && !state.busy;
   state = next;
   document.body.classList.toggle('mini', state.mini === true);
   document.body.classList.toggle('urgent', state.shown.some((a) => a.status === 'waiting'));
+  document.body.classList.toggle('loud', state.shown.some((a) => a.urge >= 2));
   sizeButton.textContent = state.mini ? '放大' : '縮成小窗';
   soundscape();
   if (painted && state.books.length > oldBooks) audio.page();
@@ -247,12 +288,8 @@ study.onState((next) => {
   more.hidden = !state.more;
   more.textContent = '+' + state.more + ' 個對話';
   displayButton.hidden = state.displays < 2 || state.mini;
-  if (state.banner && state.banner.id !== lastBanner) {
-    lastBanner = state.banner.id;
-    banner.textContent = state.banner.text;
-    banner.hidden = false;
-    window.linger(banner, state.banner.ms, () => { banner.hidden = true; });
-  }
+  if (opened) setCalm(null); // 從選單打開設定或小卡，就是要看資訊了
+  showBanner();
   if (oldPace !== state.pace || (timer === null && !paused()) || wasReduced !== reduced()) updateMotion(); else paint();
 });
 more.addEventListener('click', () => study.send('more', ...center(more)));
@@ -274,7 +311,25 @@ room.addEventListener('pointermove', () => { if (dragging !== null) study.send('
 for (const type of ['pointerup', 'pointercancel']) room.addEventListener(type, () => { if (dragging !== null) { dragging = null; study.send('mini-end'); } });
 document.getElementById('settings').addEventListener('click', () => study.send('settings'));
 document.getElementById('close').addEventListener('click', () => study.send('close'));
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') study.send('close'); });
+document.getElementById('calm').addEventListener('click', () => setCalm('manual'));
+// 自己按的放空：點空白處離開。摸貓、點正在等我的角色、拖動小窗都不算
+let pressed = { x: 0, y: 0 };
+window.addEventListener('pointerdown', (e) => {
+  pressed = { x: e.screenX, y: e.screenY };
+  if (calm.touch(performance.now())) calmChanged();
+}, true);
+room.addEventListener('click', (e) => {
+  if (!calm.mode || e.target.closest('#calm, [data-role="cat"], [data-status="waiting"], [data-status="seen"]')) return;
+  if (Math.hypot(e.screenX - pressed.x, e.screenY - pressed.y) < 4 || e.detail === 0) setCalm(null);
+});
+window.addEventListener('pointermove', (e) => { if (calm.move(performance.now(), e.screenX, e.screenY)) calmChanged(); });
+window.addEventListener('wheel', () => { if (calm.touch(performance.now())) calmChanged(); }, { passive: true });
+window.addEventListener('keydown', (e) => {
+  const was = calm.mode;
+  if (calm.touch(performance.now())) calmChanged();
+  if (e.key !== 'Escape') return;
+  if (was) setCalm(null); else study.send('close');
+});
 systemMotion.addEventListener('change', updateMotion);
 document.addEventListener('visibilitychange', () => { soundscape(); updateMotion(); startCheer(); });
 paint();

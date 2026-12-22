@@ -54,8 +54,8 @@ kbd { margin-left: 6px; color: #ddc5a4; font: inherit; font-size: .85em; }
 .mini .room-quota, .mini #motion, .mini #display, .mini #settings, .mini kbd { display: none; }
 .mini .controls { top: 6px; right: 16px; gap: 4px; }
 .mini .controls button { padding: 1px 7px; font-size: 11px; }
-.mini #size, .mini #close { opacity: 0; }
-.mini #room:hover #size, .mini #room:hover #close, .mini #size:focus-visible, .mini #close:focus-visible { opacity: 1; }
+.mini #calm, .mini #size, .mini #close { opacity: 0; }
+.mini #room:hover #calm, .mini #calm:focus-visible, .mini #room:hover #size, .mini #room:hover #close, .mini #size:focus-visible, .mini #close:focus-visible { opacity: 1; }
 .mini.urgent #room::after { border: 3px solid #f0a23c; }
 .mini .character { height: calc(11.5% + 22px); }
 .mini .nameplate { padding: 1px 4px; gap: 3px; max-width: 34vw; font-size: clamp(10px, 3.2vh, 14px); }
@@ -69,3 +69,14 @@ kbd { margin-left: 6px; color: #ddc5a4; font: inherit; font-size: .85em; }
 #banner { position: absolute; top: clamp(8px, 2vh, 24px); left: clamp(8px, 2vw, 30px); max-width: 46vw; padding: 9px 14px; background: #2d2019f2;
   border: 1px solid #a57a4c; border-radius: 4px; font-size: clamp(14px, 1.9vh, 20px); overflow-wrap: anywhere; }
 #banner[hidden] { display: none; }
+/* 放空模式：3 秒淡出，半秒恢復。等滿 5 分鐘的那個（loud）名牌和時間留著 */
+.controls, .room-quota, .shelf-label, #banner, .character .nameplate { transition: opacity .5s; }
+.since { flex: none; display: none; }
+.calm .controls, .calm .room-quota, .calm .shelf-label, .calm #banner:not(.hint), .calm .character:not(.loud) .nameplate {
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 3s, visibility 0s 3s; }
+.calm .character.loud .nameplate { max-width: 40vw; transition: opacity 3s; }
+.calm .character.loud .since { display: inline; }
+.calm .character:hover { background: transparent; }
+.calm .book .nameplate, .calm .critter .nameplate { display: none; }
+.mini.urgent.calm:not(.loud) #room::after { border: 1px solid #8a6244; }
+.still *, .still.calm * { transition: none !important; }
