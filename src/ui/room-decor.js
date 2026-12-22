@@ -11,19 +11,17 @@
   const FALL = {
     spring: { n: 4, every: 38, fall: 11, colors: ['#f6c3cf', '#efa7b8'], w: 2, h: 1, sway: 5, drift: 20 },
     autumn: { n: 4, every: 40, fall: 9, colors: ['#e09a45', '#c25a34'], w: 2, h: 2, sway: 7, drift: 14 },
-    winter: { n: 14, every: 26, fall: 13, colors: ['#ffffff', '#f3f7fa'], w: 1, h: 1, sway: 2, drift: 7 },
   };
   function drift(R, season, frame, dark) {
-    const time = frame / 12, f = FALL[season];
+    const time = frame / 12, f = FALL[season]; // 冬天的雪歸天氣管
     if (f) {
       for (let i = 0; i < f.n; i++) {
         const t = ((time + i * f.every * .618) % f.every) / f.fall, turn = Math.floor((time + i * f.every * .618) / f.every);
         if (t >= 1) continue;
         const x = 312 + (i * 37 + turn * 53) % 100 + t * f.drift + Math.sin(t * 9 + i) * f.sway;
-        const big = season === 'winter' && i % 4 === 0 ? 2 : 0;
-        glass(R, f.colors[i % 2], x, 36 + t * 72, big || f.w, big || f.h);
+        glass(R, f.colors[i % 2], x, 36 + t * 72, f.w, f.h);
       }
-    } else if (dark > .2) {
+    } else if (season === 'summer' && dark > .2) {
       for (let i = 0; i < 5; i++) {
         if (Math.sin(time * 1.3 + i * 2.1) < .1) continue;
         glass(R, '#f7ee93', 325 + i * 20 + Math.sin(time * .35 + i * 3) * 9, 97 + Math.sin(time * .5 + i) * 7);

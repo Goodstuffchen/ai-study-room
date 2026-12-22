@@ -52,11 +52,18 @@
       R('#ab714c', x + 4, base, w - 8, 1);
     }
   }
-  function background(g, date = new Date(), holiday = null) {
+  function background(g, date = new Date(), holiday = null, weather = window.RoomWeather.LOOK.clear) {
     const R = drawRect(g), rand = random(725), light = lightAt(date), season = window.Seasons.season(date);
     // 遠山換成當季的顏色，天越暗越接近原本的夜色
     const tint = .85 - light.darkness * 1.9;
     [light.far, light.near] = [light.far, light.near].map((c, i) => mix(c, window.RoomDecor.HILLS[season][i], tint));
+    // 天氣：天空轉灰、遠山變模糊、房間暗一點
+    const Wx = window.RoomWeather, night = Math.min(1, light.darkness * 3.2), covered = Wx.cover(weather), open = 1 - covered;
+    light.night = light.darkness; light.open = open;
+    light.sky = light.sky.map((c, i) => mix(c, mix(mix(['#8593a0', '#a3adb2', '#bcc1bf'][i], '#56626f', weather.rain ** 2 * .5), ['#1d2334', '#2c3347', '#3d4458'][i], night), covered * .9));
+    const hidden = Wx.haze(weather);
+    light.far = mix(light.far, light.sky[2], hidden); light.near = mix(light.near, light.sky[2], hidden * .72);
+    light.shade = { high: mix(mix('#eef0ea', '#a9b1b8', weather.rain), '#4a536b', night), low: mix(mix('#ccd3d3', '#8d979f', weather.rain), '#39415a', night), fog: mix('#dfe3e0', '#59627a', night) };
     R('#694438', 0, 0, W, 163);
     for (let i = 0; i < W; i += 24) {
       R('#624033', i, 12, 12, 106);
@@ -95,6 +102,7 @@
       R(band <= 1 ? mix(light.sky[0], light.sky[1], band) : mix(light.sky[1], light.sky[2], band - 1),
         307 + inset, 32 + i, 115 - inset * 2, 1);
     }
+    g.globalAlpha = open ** 1.5;
     if (light.stars > .12) {
       const skyRandom = random(5063);
       const stars = `rgba(245,237,213,${light.stars * .8})`;
@@ -110,13 +118,15 @@
       R('#ffe4af', x + 3, y, 10, 16);
       R('#ffe4af', x, y + 3, 16, 10);
     }
+    g.globalAlpha = open;
     R(light.cloud, 317, 54, 20, 1);
     R(light.cloud, 345, 62, 21, 1);
     R(light.cloud, 396, 52, 15, 1);
+    g.globalAlpha = 1;
     for (let i = 0; i < 115; i++) {
       const h = Math.round(13 + 5 * Math.sin(i / 9) + 3 * Math.sin(i / 19));
       R(light.far, 307 + i, 109 - h, 1, h);
-      if (season === 'winter') R(mix('#ffffff', '#7d89a8', light.darkness * 3), 307 + i, 109 - h, 1, 1 + (h > 17 ? 2 : h > 13 ? 1 : 0));
+      if (season === 'winter') R(mix(mix('#ffffff', '#7d89a8', light.darkness * 3), light.sky[2], hidden), 307 + i, 109 - h, 1, 1 + (h > 17 ? 2 : h > 13 ? 1 : 0));
       const near = Math.round(6 + 3 * Math.cos(i / 6) + 2 * Math.cos(i / 15));
       R(light.near, 307 + i, 109 - near, 1, near);
     }
@@ -212,6 +222,7 @@
     R('#985a4b', 96, 67, 2, 8); R('#a37953', 56, 119, 2, 7); R('#a69863', 115, 140, 2, 8);
     R('#51372a', 283, 151, 15, 13); R('#906044', 279, 148, 23, 4); R('#ba8156', 279, 148, 23, 1);
     R(PAPER, 283, 145, 6, 3); R('#8d6b58', 284, 145, 4, 1); R('#b67a62', 292, 143, 5, 5);
+    light.darkness += Wx.dim(weather);
     R(`rgba(20,20,48,${light.darkness})`, 0, 0, W, H);
     return light;
   }
@@ -492,8 +503,11 @@
         R(PAPER, x - 5, y - 8, 10, moving && age < 550 ? 4 : 1);
       }
     };
-    if (moving) window.RoomDecor.drift(R, today.season, frame, light.darkness);
-    window.RoomDecor.holiday(R, today.holiday, frame, moving, light.darkness, state.audio?.stove || calm.hearth);
+    window.RoomWeather.draw(g, R, today.weather, frame, moving, light, today);
+    if (moving && today.weather.rain + today.weather.snow < .05) window.RoomDecor.drift(R, today.season, frame, light.night);
+    if (today.holiday === 'newYear') g.globalAlpha = light.open;
+    window.RoomDecor.holiday(R, today.holiday, frame, moving, light.night, state.audio?.stove || calm.hearth);
+    g.globalAlpha = 1;
     if (state.audio?.stove) window.RoomDecor.stove(g, R, frame, moving, state.audio.fire, light.darkness);
     else if (calm.hearth) { g.save(); g.globalAlpha = calm.level; window.RoomDecor.stove(g, R, frame, moving, true, light.darkness); g.restore(); }
     if (cheer?.n === 1 && state.books.length) window.RoomDecor.glow(R, layoutBooks(state.books)[0], cheer.t);

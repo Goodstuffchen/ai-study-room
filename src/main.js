@@ -6,6 +6,7 @@ const { Notifier } = require('./notifier');
 const { Away, sentence } = require('./away');
 const { NextWait, jumpText, calmText } = require('./next-wait');
 const mini = require('./mini');
+const { Weather, NAMES: WEATHER } = require('./weather');
 const { logError, readErrors, scrub } = require('./errors');
 const { fullscreenOver } = require('./fullscreen');
 const hooks = require('./hooks');
@@ -54,6 +55,7 @@ const notifier = new Notifier({ now, send: notify, remind: study.cfg.recheck });
 let strip, card = null, cardData = null, tray, health = [], quiet = [], lastSent = '', drag = null, hidden = false, cardReady = false, toast = null, quitting = false;
 const activeToasts = new Map();
 let room = null, shortcutsReady = { shortcut: false, jumpShortcut: false }, settingsWindow = null, bubble = null;
+const weather = new Weather(load('weather.json', null));
 const away = new Away(), nextWait = new NextWait();
 let journal = null, journalCursor = null, journalError = null;
 let claudeUsage = load('usage.json', null), claudeAuto = null, codexUsage = null, checkingUsage = false;
@@ -208,6 +210,14 @@ function roomAudio() {
   return { ...Object.fromEntries(SOUNDS.map((name) => [name, view[name] && on])), volume: previewVolume ?? view.volume, stove: view.fire,
     calm: on && view.calmSound && !SOUNDS.some((name) => view[name]) }; // 沒選環境音的人，自己按放空時才有聲音
 }
+// 天氣用真實時間交給畫面，畫面自己慢慢過渡
+const realTime = (t) => born + (t - born) / SPEED;
+function sky() {
+  const view = settingsView(config), w = weather.update(now(), { day: study.dayKey(), on: view.weather, decorated: view.holidays });
+  store('weather.json', weather.save());
+  return { from: w.from, to: w.to, at: realTime(w.at), ms: w.ms === 5e3 ? w.ms : w.ms / SPEED, rainbow: w.rainbow?.map(realTime) ?? null };
+}
+function chooseWeather(kind) { weather.choose(kind, study.dayKey()); pushRoom(); }
 function toggleMute() { config.muted = !config.muted; store('config.json', config); pushRoom(); }
 function pushRoom() {
   if (!room?.ready) return;
@@ -220,7 +230,7 @@ function pushRoom() {
     usage: quotaLines(), banner: room.banner, nicknames: nicknamesOf(config),
     cheer: room.window.isVisible() && away.at === null ? study.cheer() : null,
     mini: room.mini, pace: pace(), holidays: settingsView(config).holidays,
-    autoCalm: !room.mini && settingsView(config).autoCalm, calmAfter: MIN / SPEED, busy: Boolean(card || settingsWindow),
+    autoCalm: !room.mini && settingsView(config).autoCalm, calmAfter: MIN / SPEED, busy: Boolean(card || settingsWindow), weather: sky(),
   };
   const data = JSON.stringify(state);
   if (data === room.sent) return;
@@ -319,7 +329,7 @@ function pushSettings(error) {
   if (error) { settingsWindow.webContents.send('state', { error }); return; }
   const current = settingsView(config, shortcutsReady);
   if (!TESTING) current.launchAtLogin = app.getLoginItemSettings(loginItem).openAtLogin;
-  current.audible = Boolean(room && !config.muted && SOUNDS.some((name) => current[name]));
+  current.audible = Boolean(room && !config.muted && SOUNDS.some((name) => current[name] && (name !== 'rain' || ['rain', 'heavy'].includes(weather.shown?.to))));
   settingsWindow.webContents.send('state', { current, defaults: settingsView({}) });
 }
 function openSettings() {
@@ -561,6 +571,8 @@ function menu(id, critter) {
       : { label: '專心模式', submenu: [focus('1 小時（預設）', 60 * MIN), focus('30 分鐘', 30 * MIN), focus('2 小時', 120 * MIN), focus('到我關掉為止', null)] },
     ...(hid ? [{ label: `恢復顯示隱藏的資料夾（${hid}）`, click: () => { study.showAllFolders(); changed(); } }] : []),
     SOUNDS.some((name) => settingsView(config)[name]) ? { label: '環境音', type: 'checkbox', checked: !config.muted, click: toggleMute } : { label: '環境音（到設定選擇）', click: openSettings },
+    { label: '窗外天氣', submenu: [[null, '自動'], ...Object.entries(WEATHER)].map(([kind, label]) => (
+      { label, type: 'radio', checked: (weather.pick?.day === study.dayKey() ? weather.pick.kind : null) === kind, click: () => chooseWeather(kind) })) },
     { label: '今日回顧', click: () => openCard({ kind: 'recap', x: screen.getCursorScreenPoint().x, anchor: room ? screen.getCursorScreenPoint() : null }) },
     { label: '使用額度', click: () => badge('usage', room ? screen.getCursorScreenPoint() : null) },
     { label: '設定', click: openSettings },
@@ -864,5 +876,5 @@ app.on('window-all-closed', () => {});
 app.on('second-instance', () => { if (guide) guide.window.focus(); else if (room) room.window.focus(); else openRoom(); });
 app.whenReady().then(start);
 
-module.exports = { openGuide, onGuide, get guide() { return guide; }, study, notifier, catImage, menu, open, badge, closeCard, openCard, remember, toggleRoom, openRoom, switchRoom, onRoom, away, welcomeBack, jumpLongest, saveSettings, openSettings,
+module.exports = { openGuide, onGuide, get guide() { return guide; }, study, notifier, catImage, menu, open, badge, closeCard, openCard, remember, toggleRoom, openRoom, switchRoom, onRoom, weather, chooseWeather, away, welcomeBack, jumpLongest, saveSettings, openSettings,
   get strip() { return strip; }, get card() { return card; }, get settingsWindow() { return settingsWindow; }, get shortcutsReady() { return shortcutsReady; }, get bubble() { return bubble?.window; }, get room() { return room?.window; } };

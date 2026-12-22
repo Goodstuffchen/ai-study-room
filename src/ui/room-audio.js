@@ -46,16 +46,16 @@
       }
     } },
   };
-  function startLoop(ctx, out, name, fade = .45) {
+  function startLoop(ctx, out, name, fade = .45, loud = 1) {
     const { seconds, cut, level, make } = LOOPS[name];
     const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
     source.buffer = fill(ctx, seconds, 2, make); source.loop = true;
     filter.type = 'lowpass'; filter.frequency.value = cut; filter.Q.value = .45;
     gain.gain.setValueAtTime(0, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(level, ctx.currentTime + fade);
+    gain.gain.linearRampToValueAtTime(level * loud, ctx.currentTime + fade);
     source.connect(filter).connect(gain).connect(out);
     source.start();
-    return { source, filter, gain };
+    return { source, filter, gain, loud };
   }
   function rustle(ctx, out) {
     const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
@@ -113,14 +113,19 @@
   function nextBird(first) {
     birds = setTimeout(() => { chirp(audio(), master); nextBird(); }, first ? 1200 : 7000 + Math.random() * 17000);
   }
-  // sky：day 鳥叫、night 蟲鳴、cold 冬夜的風。fade 是淡入或淡出幾秒，沒給就很快
+  // sky：day 鳥叫、night 蟲鳴、cold 冬夜、霧和雪的風、rain 下雨時鳥和蟲都安靜。rain 是雨勢 0 到 1。fade 是淡入或淡出幾秒，沒給就很快
   function update({ rain, pages, fire, outside, volume = 60 } = {}, sky = 'day', fade) {
     const on = !document.hidden && volume > 0;
     const wanted = new Set(on ? [rain && 'rain', fire && 'fire', outside && sky === 'night' && 'crickets', outside && sky === 'cold' && 'wind'].filter(Boolean) : []);
     const wantsBirds = on && outside === true && sky === 'day';
     pagesWanted = on && pages === true;
     for (const name of [...playing.keys()]) if (!wanted.has(name)) stopLoop(name, fade ?? .25);
-    for (const name of wanted) if (!playing.has(name)) playing.set(name, startLoop(audio(), (audio(), master), name, fade));
+    const pour = Math.min(1, rain * 4) * (.25 + rain); // 小雨輕、大雨重
+    for (const name of wanted) {
+      const loud = name === 'rain' ? pour : 1, now = playing.get(name);
+      if (!now) playing.set(name, startLoop(audio(), (audio(), master), name, fade, loud));
+      else if (now.loud !== loud) { now.loud = loud; now.gain.gain.cancelAndHoldAtTime(context.currentTime); now.gain.gain.linearRampToValueAtTime(LOOPS[name].level * loud, context.currentTime + 1.5); }
+    }
     if (wantsBirds && birds === null) { audio(); nextBird(true); }
     if (!wantsBirds && birds !== null) { clearTimeout(birds); birds = null; }
     if (!pagesWanted && page1) { page1.source.stop(); page1 = null; }

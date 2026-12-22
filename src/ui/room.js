@@ -25,7 +25,7 @@ const places = {
 const tints = { working: '#f0c987', waiting: '#382216', seen: '#f3e6cf', done: '#a6cc91', rest: '#b9c3e0', error: '#b3a6ee', stuck: '#e0b25c' };
 const actors = new Map();
 let state = { shown: [], books: [], focus: false, motion: null, audio: {} };
-let timer = null, light, clockMinute = '', today = {}, nextPageAt = 0, painted = false, lastQuota = '';
+let timer = null, light, clockMinute = '', today = { weather: window.RoomWeather.LOOK.clear, pile: 0, arch: 0 }, sky = { ...window.RoomWeather.LOOK.clear }, skyStart = null, skyKey = '', nextPageAt = 0, painted = false, lastQuota = '';
 const reduced = () => state.motion ?? systemMotion.matches;
 // pace：1 正常、0.5 用電池的小窗、0 人不在，停在當下的狀態
 const paused = () => state.pace === 0, still = () => reduced() || paused();
@@ -92,8 +92,10 @@ function point(entry, now) {
 }
 // 窗外的聲音跟著天色：白天鳥叫，晚上蟲鳴，冬天晚上只有風
 function soundscape(fade) {
-  const extra = calm.mode === 'manual' && state.audio?.calm ? { fire: true, outside: true } : {};
-  audio.update(paused() ? {} : { ...state.audio, ...extra }, !light || light.darkness < .2 ? 'day' : today.season === 'winter' ? 'cold' : 'night', fade);
+  const extra = calm.mode === 'manual' && state.audio?.calm ? { fire: true, outside: true, rain: true } : {};
+  const all = { ...state.audio, ...extra };
+  audio.update(paused() ? {} : { ...all, rain: all.rain ? sky.rain : 0 },
+    sky.rain > .05 ? 'rain' : sky.fog > .3 || sky.snow > .3 ? 'cold' : !light || light.night < .2 ? 'day' : today.season === 'winter' ? 'cold' : 'night', fade);
 }
 // 放空模式。mode：manual 自己按的、auto 停 1 分鐘進入的、null 離開
 function setCalm(mode) { if (calm.set(mode, performance.now())) calmChanged(); }
@@ -128,13 +130,26 @@ function startCheer() {
   if (reduced()) sign.classList.add('gold');
   setTimeout(() => { cheering = null; sign.classList.remove('gold'); paint(); }, ms);
 }
+// 現在的天氣走到幾分。變化途中又換了，就從眼前的樣子接下去
+function weatherNow(t) {
+  const { LOOK, blend } = window.RoomWeather, w = state.weather;
+  if (!w) return;
+  const key = w.to + w.at;
+  if (key !== skyKey) { skyStart = skyKey ? { ...sky } : LOOK[w.from]; skyKey = key; }
+  sky = blend(skyStart, LOOK[w.to], w.ms ? (t - w.at) / w.ms : 1);
+  today.weather = sky;
+  // 雪慢慢積，5 分鐘積滿
+  today.pile = .25 + .75 * Math.max(0, Math.min(1, w.to === 'snow' ? (t - w.at) / 300e3 : 1));
+  const [start, end] = w.rainbow || [0, 0];
+  today.arch = Math.max(0, Math.min(1, (t - start) / 20e3, (end - t) / 20e3));
+}
 function paint() {
   const now = performance.now(), quiet = calmTick(now);
-  const realNow = new Date(), minute = Math.floor(realNow.getTime() / 60000) + (state.holidays ? '+' : '');
+  const realNow = new Date(), minute = Math.floor(realNow.getTime() / 60000) + (state.holidays ? '+' : '') + (weatherNow(realNow.getTime()), Object.values(sky).map((n) => Math.round(n * 20)));
   if (minute !== clockMinute) {
     clockMinute = minute;
-    today = { season: window.Seasons.season(realNow), holiday: state.holidays ? window.Seasons.holiday(realNow) : null };
-    light = Art.background(backgroundContext, realNow, today.holiday);
+    today = { ...today, season: window.Seasons.season(realNow), holiday: state.holidays ? window.Seasons.holiday(realNow) : null };
+    light = Art.background(backgroundContext, realNow, today.holiday, sky);
     soundscape();
   }
   const positions = state.shown.map((a) => {
