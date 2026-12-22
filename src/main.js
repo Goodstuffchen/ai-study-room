@@ -207,7 +207,7 @@ function pace() {
 let previewVolume = null;
 function roomAudio() {
   const view = settingsView(config), on = !config.muted;
-  return { ...Object.fromEntries(SOUNDS.map((name) => [name, view[name] && on])), volume: previewVolume ?? view.volume, stove: view.fire,
+  return { ...Object.fromEntries(SOUNDS.map((name) => [name, view[name] && on])), purr: view.purr && on, volume: previewVolume ?? view.volume, stove: view.fire,
     calm: on && view.calmSound && !SOUNDS.some((name) => view[name]) }; // 沒選環境音的人，自己按放空時才有聲音
 }
 // 天氣用真實時間交給畫面，畫面自己慢慢過渡

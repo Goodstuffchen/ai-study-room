@@ -374,17 +374,6 @@
     R(PAPER, 354, 147, 2, 4); R(INK, 362, 147, 2, 4);
     R(PAPER, 369 - Math.floor(frame / 12) % 2 * 3, 147, 2, 4);
   }
-  function catAt(R, x, y, curled, frame, focus) {
-    R('#a86847', x - 8, y + 10, 22, 7); R('#d38b52', x - 6, y + 9, 21, 8);
-    R('#a66b43', x - 3, y + 11, 2, 5); R('#a66b43', x + 2, y + 11, 2, 5);
-    R('#c78953', x - (curled ? 9 : 12 + Math.floor(frame / 12) % 3), y + 14, 8, 2);
-    const face = window.Sprites.cat(focus);
-    const dozing = (draw) => face((c, a, b, w, h) => {
-      if (c === '#2a1a16' && b === 8) return;
-      draw(c, a, b, w, h);
-    });
-    sprite(R, curled ? dozing : face, x + (curled ? 1 : 4), y + (curled ? 2 : 0));
-  }
   // 等我的三段：1 偶爾按鈴、2 按鈴之間揮手、3 舉牌子。約 5 秒一輪，兩個角色錯開
   const beat = (frame, p) => (frame + p.slot * 30) % 60;
   function wave(R, p, frame, moving, side = p.slot ? 1 : -1) {
@@ -403,53 +392,6 @@
     const from = Math.min(p.x + side * 8, x), reach = Math.abs(x - (p.x + side * 8));
     R(INK, from, p.y - 13, reach, 5); R(p.a.color, from, p.y - 12, reach, 3);
     R('#fff1dc', x - 2, p.y - 12, 4, 4);
-  }
-  // 重畫貓的臉，用來歪頭和翻身。from 說明每一點要取原圖的哪裡，才不會有破洞
-  function warpedFace(R, x, y, focus, from) {
-    const S = window.Sprites, w = 24, h = 20, px = S.raster(S.cat(focus, true), w, h, 1, 2);
-    for (let b = -4; b < h + 4; b++) for (let a = -4; a < w + 4; a++) {
-      const [sa, sb] = from(a, b).map(Math.round);
-      if (sa < 0 || sb < 0 || sa >= w || sb >= h) continue;
-      const i = (sb * w + sa) * 4;
-      if (px[i + 3]) R(`rgb(${px[i]},${px[i + 1]},${px[i + 2]})`, x + a, y + b, 1, 1);
-    }
-  }
-  const HEART = [[1, 0, 2], [5, 0, 2], [0, 1, 8], [0, 2, 8], [1, 3, 6], [2, 4, 4], [3, 5, 2]];
-  function catPose(R, { x, y, pose, progress }, frame, focus) {
-    const face = window.Sprites.cat(focus), k = Math.min(1, progress / .2, (1 - progress) / .2);
-    const fur = '#d38b52', dark = '#a66b43', cream = '#fff3dd';
-    if (pose === 'love') {
-      catAt(R, x, y, false, 0, focus);
-      const rise = Math.floor(progress * 9);
-      for (const [a, b, w] of HEART) R(INK, x + 25 + a, y - 2 - rise + b - 1, w + 2, 3);
-      for (const [a, b, w] of HEART) R('#e8695f', x + 26 + a, y - 2 - rise + b, w, 1);
-      R('#ffc2b5', x + 27, y - 1 - rise, 1, 1);
-    } else if (pose === 'look') { // 抬頭看一眼
-      R('#a86847', x - 8, y + 10, 22, 7); R(fur, x - 6, y + 9, 21, 8); R(dark, x - 3, y + 11, 2, 5); R(dark, x + 2, y + 11, 2, 5);
-      R('#c78953', x - 12, y + 14, 8, 2);
-      sprite(R, window.Sprites.cat(focus, true), x + 4, y - Math.round(2 * k));
-    } else if (pose === 'tilt') {
-      R('#a86847', x - 8, y + 10, 22, 7); R(fur, x - 6, y + 9, 21, 8); R(dark, x - 3, y + 11, 2, 5); R(dark, x + 2, y + 11, 2, 5);
-      R('#c78953', x - 12, y + 14, 8, 2);
-      const turn = .12 * k, cos = Math.cos(turn), sin = Math.sin(turn);
-      warpedFace(R, x + 3, y - 3, focus, (a, b) => [12 + (a - 12) * cos + (b - 10) * sin, 10 - (a - 12) * sin + (b - 10) * cos]);
-    } else if (pose === 'stretch') {
-      const reach = Math.round(9 * k), low = Math.round(3 * k);
-      R('#c78953', x - 13 - low, y + 5 - low * 2, 3, 9); // 尾巴翹起來
-      R('#a86847', x - 11 - low, y + 9 - low, 28 + low, 8 + low); R(fur, x - 9 - low, y + 8 - low, 26 + low, 7 + low);
-      for (const a of [-5, 0, 5]) R(dark, x + a - low, y + 9 - low, 2, 5);
-      R(dark, x + 20, y + 14, 5 + reach, 3); R(cream, x + 23 + reach, y + 14, 4, 3);
-      sprite(R, face, x + 4 + low, y);
-    } else if (pose === 'belly') {
-      const kick = Math.floor(frame / 3) % 2;
-      R('#c78953', x - 15, y + 14, 9, 2);
-      R(INK, x - 11, y + 7, 27, 11); R(fur, x - 10, y + 8, 25, 9); R(cream, x - 7, y + 8, 19, 5);
-      [[-9, 0], [-4, 1], [4, 0], [9, 1]].forEach(([a, odd]) => {
-        const up = (odd ? kick : 1 - kick);
-        R(INK, x + a - 1, y + 1 - up, 5, 8); R(fur, x + a, y + 4 - up, 3, 5); R(cream, x + a, y + 2 - up, 3, 2);
-      });
-      warpedFace(R, x + 10, y - 1, focus, (a, b) => [a, 19 - b]);
-    }
   }
   // 我的座位上的小提燈，平常沒點。放空時有人在等才慢慢亮起來，代替名牌和文字
   function lantern(R, on) {
@@ -477,10 +419,10 @@
     g.drawImage(backdrop, 0, 0);
     const R = drawRect(g), S = window.Sprites, spots = [];
     const drawCat = () => {
-      if (cat.pose) catPose(R, { ...cat, x: Math.round(cat.x), y: Math.round(cat.y) }, moving ? frame : 0, state.focus);
-      else catAt(R, cat.x, cat.y, cat.curled, moving ? frame : 0, state.focus);
-      spots.push({ role: 'cat', x: cat.x - 10, y: cat.y, w: 38, h: 19, busy: !!cat.pose });
+      window.CatArt.draw(R, { ...cat, x: Math.round(cat.x), y: Math.round(cat.y) }, moving ? frame : 0, moving, state.focus);
+      spots.push({ role: 'cat', x: cat.x - 10, y: cat.y, w: 38, h: 19, busy: !cat.idle });
     };
+    if (today.sun > 0) window.CatArt.sunlight(R, today.sun, moving ? frame : 0, cat.pose === 'chase');
     const actor = ({ a, x, y, age }) => {
       const bounce = moving && a.status === 'done' ? frame % 4 === 0 : 0;
       const matches = activity?.target === a.id;

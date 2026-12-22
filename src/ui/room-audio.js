@@ -37,6 +37,16 @@
         data[i] = Math.sin(2 * Math.PI * pitch * t) * near * swell * edge(i, data.length);
       }
     } },
+    purr: { seconds: 3.2, cut: 520, level: .5, make(data, rate) { // 一秒約 25 下的低震動，吸氣和吐氣輕重不同
+      let low = 0;
+      for (let i = 0; i < data.length; i++) {
+        const t = i / rate, breath = (t % 1.6) / 1.6, out = breath > .5;
+        const beat = t * (out ? 23.75 : 26.25) % 1, swell = Math.sin(Math.PI * (breath * 2 % 1)) ** .6 * (out ? 1 : .7);
+        low = .9 * low + .1 * (Math.random() * 2 - 1);
+        const hum = Math.sin(2 * Math.PI * 95 * t) * .3 + Math.sin(2 * Math.PI * 190 * t) * .16;
+        data[i] = (low * 1.5 + hum) * Math.exp(-beat * 4.5) * swell * edge(i, data.length);
+      }
+    } },
     wind: { seconds: 14, cut: 520, level: .34, make(data) {
       let slow = 0;
       for (let i = 0; i < data.length; i++) {
@@ -114,15 +124,15 @@
     birds = setTimeout(() => { chirp(audio(), master); nextBird(); }, first ? 1200 : 7000 + Math.random() * 17000);
   }
   // sky：day 鳥叫、night 蟲鳴、cold 冬夜、霧和雪的風、rain 下雨時鳥和蟲都安靜。rain 是雨勢 0 到 1。fade 是淡入或淡出幾秒，沒給就很快
-  function update({ rain, pages, fire, outside, volume = 60 } = {}, sky = 'day', fade) {
+  function update({ rain, pages, fire, outside, purr, volume = 60 } = {}, sky = 'day', fade) {
     const on = !document.hidden && volume > 0;
-    const wanted = new Set(on ? [rain && 'rain', fire && 'fire', outside && sky === 'night' && 'crickets', outside && sky === 'cold' && 'wind'].filter(Boolean) : []);
+    const wanted = new Set(on ? [purr && 'purr', rain && 'rain', fire && 'fire', outside && sky === 'night' && 'crickets', outside && sky === 'cold' && 'wind'].filter(Boolean) : []);
     const wantsBirds = on && outside === true && sky === 'day';
     pagesWanted = on && pages === true;
     for (const name of [...playing.keys()]) if (!wanted.has(name)) stopLoop(name, fade ?? .25);
     const pour = Math.min(1, rain * 4) * (.25 + rain); // 小雨輕、大雨重
     for (const name of wanted) {
-      const loud = name === 'rain' ? pour : 1, now = playing.get(name);
+      const loud = name === 'rain' ? pour : name === 'purr' ? purr : 1, now = playing.get(name);
       if (!now) playing.set(name, startLoop(audio(), (audio(), master), name, fade, loud));
       else if (now.loud !== loud) { now.loud = loud; now.gain.gain.cancelAndHoldAtTime(context.currentTime); now.gain.gain.linearRampToValueAtTime(LOOPS[name].level * loud, context.currentTime + 1.5); }
     }

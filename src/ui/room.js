@@ -13,7 +13,7 @@ backdrop.width = Art.W;
 backdrop.height = Art.H;
 const backgroundContext = backdrop.getContext('2d', { alpha: false });
 const activities = new window.RoomActivities(), cat = new window.RoomCat(), calm = new window.RoomCalm(performance.now());
-let lamp = 0, hearth = false, paintedAt = 0;
+let lamp = 0, hearth = false, paintedAt = 0, catAt = 0, purring = 0;
 const audio = window.RoomAudio;
 
 const places = {
@@ -94,7 +94,7 @@ function point(entry, now) {
 function soundscape(fade) {
   const extra = calm.mode === 'manual' && state.audio?.calm ? { fire: true, outside: true, rain: true } : {};
   const all = { ...state.audio, ...extra };
-  audio.update(paused() ? {} : { ...all, rain: all.rain ? sky.rain : 0 },
+  audio.update(paused() ? {} : { ...all, rain: all.rain ? sky.rain : 0, purr: all.purr ? purring : 0 },
     sky.rain > .05 ? 'rain' : sky.fog > .3 || sky.snow > .3 ? 'cold' : !light || light.night < .2 ? 'day' : today.season === 'winter' ? 'cold' : 'night', fade);
 }
 // 放空模式。mode：manual 自己按的、auto 停 1 分鐘進入的、null 離開
@@ -110,7 +110,7 @@ function calmChanged() {
 }
 function calmTick(now) {
   const waits = state.shown.some((a) => a.status === 'waiting' || a.status === 'seen');
-  if (calm.rest(now, state.autoCalm === true && !state.busy && !waits && !document.hidden, state.calmAfter)) calmChanged();
+  if (calm.rest(now, state.autoCalm === true && !state.busy && !waits && !document.hidden && !cat.pet, state.calmAfter)) calmChanged();
   const level = calm.level(now, still()), urge = Math.max(0, ...state.shown.map((a) => a.urge || 0));
   if (!level) hearth = false;
   // 提燈約 8 秒慢慢亮起來，等滿 5 分鐘再亮一點
@@ -162,7 +162,7 @@ function paint() {
       && [...actors.values()].some((other) => other !== entry && other.target.place === place));
     return { a, ...p };
   });
-  const moving = !still() && !document.hidden, activity = activities.update(now, positions, moving, !!window.companion(positions) || !!cat.reaction && !['jump', 'curl'].includes(cat.key));
+  const moving = !still() && !document.hidden, activity = activities.update(now, positions, moving, cat.onSofa);
   const reading = positions.some((p) => p.place === 'sofa' && p.a.agent === 'claude')
     && !['tea', 'chess'].includes(activity?.kind);
   if (!reading) nextPageAt = 0;
@@ -170,9 +170,16 @@ function paint() {
     if (!nextPageAt) nextPageAt = now + 6000;
     if (now >= nextPageAt) { audio.page(); nextPageAt = now + 18000 + Math.random() * 18000; }
   }
-  const seat = cat.update(now, positions, activity, moving);
+  const lit = (state.audio?.stove && state.audio.fire) || quiet.hearth, hour = realNow.getHours();
+  const seat = cat.update(now, positions, activity, moving, { rain: sky.rain, snow: sky.snow, fire: lit === true, dark: light.night > .2, still: still(),
+    sunny: light.night < .05 && hour >= 8 && hour < 17 && sky.cloud + sky.fog < .3, falling: today.season !== 'winter' });
+  const step = still() ? 1 : Math.min(1, (now - catAt) / 2500); // 陽光慢慢亮起、慢慢退掉
+  catAt = now;
+  today.sun = Math.max(0, Math.min(1, (today.sun || 0) + (seat.sun ? step : -step)));
+  const purr = Math.round(cat.purr(now) * 10) / 10;
+  if (purr !== purring) { purring = purr; soundscape(purr ? 1 : 1.5); }
   const cheer = cheering && moving ? { n: cheering.n, t: Math.min(1, (now - cheering.start) / cheering.ms) } : null;
-  if (cheer && !seat.pose && !seat.curled && !cat.busy) {
+  if (cheer && seat.idle) {
     if (cheer.n === 1) { seat.pose = 'look'; seat.progress = cheer.t; }
     else if (cheer.t < .5) seat.y -= Math.abs(Math.sin(cheer.t * Math.PI * 4)) * 9;
   }
@@ -192,7 +199,23 @@ function placeCritters(spots) {
       plate.className = 'nameplate';
       el.append(plate);
       el.addEventListener('contextmenu', (e) => { e.preventDefault(); study.send('menu', null, el.dataset.role); });
-      el.addEventListener('click', () => { if (el.dataset.role === 'cat') pet(); });
+      // 按住是摸貓，很快放開是點一下
+      let hand = null;
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || el.dataset.role !== 'cat') return;
+        hand = [e.screenX, e.screenY]; el.setPointerCapture(e.pointerId); cat.press(performance.now());
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!hand) return;
+        cat.stroke(Math.hypot(e.screenX - hand[0], e.screenY - hand[1])); hand = [e.screenX, e.screenY];
+      });
+      const lift = (e) => {
+        if (!hand) return;
+        hand = null;
+        if (cat.release(performance.now(), state.shown.some((a) => a.urge >= 2)) && e.type === 'pointerup') pet();
+        for (const ms of [0, 1250, window.REACT + 20]) setTimeout(paint, ms); // 動畫停著時也要換姿勢
+      };
+      el.addEventListener('pointerup', lift); el.addEventListener('lostpointercapture', lift);
       critters.append(el);
     }
     const nick = state.nicknames?.[role] || '';

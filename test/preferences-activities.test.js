@@ -48,22 +48,22 @@ test('拒絕會用單鍵切換、未落在範圍內或順序矛盾的設定', ()
 
 const pose = (agent, status, place, slot, active = []) => ({ slot, place, a: { id: agent, agent, status, subs: { active } } });
 
-test('六個小動作只選擇符合條件的角色和家具', () => {
+test('小動作只選擇符合條件的角色和家具', () => {
   const fox = pose('claude', 'rest', 'sofa', 0), owl = pose('codex', 'rest', 'sofa', 1);
-  assert.deepEqual(available([fox, owl]).map((o) => o.kind), ['catJump', 'tea', 'owlTurn', 'chess', 'catCurl']);
+  assert.deepEqual(available([fox, owl]).map((o) => o.kind), ['tea', 'owlTurn', 'chess']);
   const work = pose('claude', 'working', 'desk', 0, ['search']);
   const waiting = pose('codex', 'waiting', 'bell', 1);
-  assert.deepEqual(available([work, waiting]), [{ kind: 'catJump', target: 1 }, { kind: 'mouseBooks', target: 'claude' }]);
+  assert.deepEqual(available([work, waiting]), [{ kind: 'mouseBooks', target: 'claude' }]);
   const walking = pose('codex', 'working', 'walk', 1);
   assert.deepEqual(available([work, walking]).map((o) => o.kind), ['mouseBooks']);
 });
 
-test('小動作會讓出即將使用的書桌，減少動態時立即停止', () => {
-  const motion = new RoomActivities(() => 0);
-  assert.equal(motion.update(0, [], true), null);
-  assert.equal(motion.update(30000, [], true).kind, 'catJump');
+test('角色離開沙發就停下小動作，減少動態時立即停止', () => {
+  const motion = new RoomActivities(() => 0), fox = [pose('claude', 'rest', 'sofa', 0)];
+  assert.equal(motion.update(0, fox, true), null);
+  assert.equal(motion.update(30000, fox, true).kind, 'tea');
   assert.equal(motion.update(31000, [pose('claude', 'working', 'walk', 0)], true), null);
-  assert.equal(motion.update(66000, [], true).kind, 'catJump');
-  assert.equal(motion.update(67000, [], false), null);
-  assert.equal(motion.update(68000, [], true), null);
+  assert.equal(motion.update(66000, fox, true).kind, 'tea');
+  assert.equal(motion.update(67000, fox, false), null);
+  assert.equal(motion.update(68000, fox, true), null);
 });

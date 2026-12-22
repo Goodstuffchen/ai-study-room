@@ -7,7 +7,7 @@ const FIELDS = {
   stuck: [MIN, 1, 120], stuckLeave: [MIN, 2, 1440], subSilent: [MIN, 1, 120], dayStartHour: [1, 0, 23],
 };
 const SOUNDS = ['rain', 'pages', 'fire', 'outside'], VOLUME = 60;
-const SWITCHES = [...SOUNDS, 'notificationSound', 'launchAtLogin', 'holidays', 'autoCalm', 'calmSound', 'weather'], DEFAULT_ON = new Set(['weather', 'holidays', 'autoCalm', 'calmSound']);
+const SWITCHES = [...SOUNDS, 'notificationSound', 'launchAtLogin', 'holidays', 'autoCalm', 'calmSound', 'weather', 'purr'], DEFAULT_ON = new Set(['purr', 'weather', 'holidays', 'autoCalm', 'calmSound']);
 
 // 存成空字串代表使用者清空了，不補回預設名字
 const nicknamesOf = (config) => Object.fromEntries(Object.entries(NICKNAMES).map(([role, name]) => [role, config.preferences?.nicknames?.[role] ?? name]));

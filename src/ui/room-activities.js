@@ -1,21 +1,17 @@
 /* 裝飾動作只使用正在顯示的角色與狀態。狀態變更時，優先顯示新狀態。 */
 (() => {
-  const DURATION = { catJump: 5200, tea: 4600, owlTurn: 2800, chess: 6600, mouseBooks: 4600, catCurl: 6200 };
-  function available(positions, catBusy = false) {
+  const DURATION = { tea: 4600, owlTurn: 2800, chess: 6600, mouseBooks: 4600 };
+  function available(positions, catOnSofa = false) {
     const options = [];
     const quiet = positions.filter((p) => p.place === 'sofa' && p.a.status === 'rest');
     const fox = quiet.find((p) => p.a.agent === 'claude'), owlRest = quiet.find((p) => p.a.agent === 'codex');
     const owl = positions.find((p) => p.a.agent === 'codex' && (p.place === 'sofa' || (p.place === 'desk' && p.a.status === 'working')));
     const helper = positions.find((p) => p.a.status === 'working' && p.a.subs?.active.length);
-    // 過場中的角色也可能正在前往桌子。先讓出該桌，貓才不會擋住。
-    const empty = [0, 1].find((slot) => !positions.some((p) => p.slot === slot && (p.place === 'desk' || p.place === 'walk')));
-    if (empty !== undefined) options.push({ kind: 'catJump', target: empty });
     if (fox) options.push({ kind: 'tea', target: fox.a.id });
     if (owl) options.push({ kind: 'owlTurn', target: owl.a.id });
     if (fox && owlRest) options.push({ kind: 'chess', target: fox.a.id, partner: owlRest.a.id });
     if (helper) options.push({ kind: 'mouseBooks', target: helper.a.id });
-    if (quiet.length) options.push({ kind: 'catCurl', target: quiet[0].a.id });
-    return catBusy ? options.filter((o) => o.kind !== 'catJump' && o.kind !== 'catCurl') : options;
+    return catOnSofa ? options.filter((o) => o.kind !== 'tea' && o.kind !== 'chess') : options; // 貓窩在旁邊時不擠
   }
 
   class RoomActivities {
@@ -25,11 +21,11 @@
       this.last = null;
       this.active = null;
     }
-    update(now, positions, moving, catBusy) {
+    update(now, positions, moving, catOnSofa) {
       if (!moving) { this.active = null; this.nextAt = null; return null; }
       this.nextAt ??= now + 30000 + this.random() * 25000;
       if (!this.active && now < this.nextAt) return null;
-      const options = available(positions, catBusy);
+      const options = available(positions, catOnSofa);
       if (this.active) {
         const { kind, target, partner, start } = this.active;
         const progress = (now - start) / DURATION[kind];
