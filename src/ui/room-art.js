@@ -420,7 +420,7 @@
     const R = drawRect(g), S = window.Sprites, spots = [];
     const drawCat = () => {
       window.CatArt.draw(R, { ...cat, x: Math.round(cat.x), y: Math.round(cat.y) }, moving ? frame : 0, moving, state.focus);
-      spots.push({ role: 'cat', x: cat.x - 10, y: cat.y, w: 38, h: 19, busy: !cat.idle });
+      spots.push({ role: 'cat', x: cat.x - 10, y: cat.y, w: 38, h: 19, busy: cat.touched });
     };
     if (today.sun > 0) window.CatArt.sunlight(R, today.sun, moving ? frame : 0, cat.pose === 'chase');
     const actor = ({ a, x, y, age }) => {

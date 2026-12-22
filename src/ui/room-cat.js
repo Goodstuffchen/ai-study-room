@@ -143,7 +143,7 @@
       const age = Math.max(0, now - this.start - this.took), stage = this.stage(now);
       const pose = this.busy ? 'walk' : this.reaction?.kind || stage
         || (now < this.sleepUntil ? 'sleep' : now < this.lingerUntil ? 'squint' : this.placePose(now, env, age));
-      return { x, y, pose, age, idle: pose === 'sit', left: this.busy && this.spot.x < x, hearts: stage === 'melt', tap: env.rain > .05,
+      return { x, y, pose, age, idle: pose === 'sit', touched: !!this.reaction || !!stage, left: this.busy && this.spot.x < x, hearts: stage === 'melt', tap: env.rain > .05,
         floor: this.busy || !['home', 'fire'].includes(this.key), // 火爐在書桌後面，要先畫
         sun: this.trip?.kind === 'sun',
         progress: this.reaction ? (moving ? (now - this.reaction.start) / (this.reaction.ms || REACT) : .5) : 0 };

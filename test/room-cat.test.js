@@ -94,6 +94,11 @@ test('角色要用書桌時馬上讓開；火熄了、天黑了就離開', () =>
     cat.update(t += 1000, after, null, true, {}); assert.equal(cat.key, 'home');
   }
 });
+test('平常做自己的事時看得到名字，摸牠或牠在反應時才收起來', () => {
+  const cat = new RoomCat(dice()); for (let t = 0; t < 60 * MIN; t += 5000) assert.equal(cat.update(t, busy, null, true, {}).touched, false);
+  cat.react(61 * MIN); assert.equal(cat.update(61 * MIN + 100, busy, null, true, {}).touched, true);
+  cat.press(62 * MIN); assert.equal(cat.update(62 * MIN + 1000, busy, null, true, {}).touched, true);
+});
 test('下雨時多看窗外，晚上多打盹', () => {
   const share = (env, kind) => {
     const cat = new RoomCat(dice(5)); let n = 0;
