@@ -1,0 +1,18 @@
+name: 回報問題
+description: 有東西不正常
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: 發生了什麼事, description: 你做了什麼、看到什麼、原本以為會怎樣 }
+    validations: { required: true }
+  - type: dropdown
+    id: agent
+    attributes: { label: 用的是哪一個, options: [Claude Code, Codex, 兩個都有] }
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes: { label: 診斷資訊, description: 貓圖示按右鍵 → 更多 → 關於 → 複製診斷資訊, render: text }
+    validations: { required: true }
+  - type: markdown
+    attributes: { value: 附截圖前，請先確認裡面沒有不想公開的專案名稱或內容。 }

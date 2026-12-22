@@ -1,0 +1,58 @@
+:root { --bg: #33271f; --line: #54402f; --text: #f3e6cf; --dim: #cdb999; --warm: #f0a23c; --warm-text: #2a1806; }
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font: 13px/1.35 "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; user-select: none; cursor: default; }
+canvas { image-rendering: pixelated; display: block; flex: none; }
+#strip { display: flex; height: 100vh; }
+#strip.urgent { background: var(--warm); color: var(--warm-text); }
+.cell { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 0 10px; }
+.cell + .cell, .cell + .badge { border-left: 1px solid var(--line); }
+.urgent .cell + .cell, .urgent .cell + .badge { border-color: #c67f22; }
+.cell:hover, .badge:hover { background: #3f3026; }
+.urgent .cell:hover, .urgent .badge:hover { background: #f5b156; }
+.info { min-width: 0; flex: 1; }
+.name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line { display: flex; align-items: center; gap: 6px; color: var(--dim); white-space: nowrap; overflow: hidden; }
+.line span { overflow: hidden; text-overflow: ellipsis; }
+.urgent .line { color: inherit; }
+.bang { background: var(--warm-text); padding: 3px; border-radius: 3px; }
+.badge { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 700; font-size: 14px; }
+.card-body { border: 1px solid #6b523d; min-height: 100vh; overflow-y: auto; color-scheme: dark; }
+#card { padding: 14px 16px; }
+.head { display: flex; gap: 12px; align-items: center; }
+h1 { font-size: 16px; margin: 0; overflow-wrap: anywhere; }
+p { margin: 6px 0 0; }
+.dim { color: var(--dim); }
+ul { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--line); }
+li { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+li .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+button { font: inherit; color: var(--text); background: #4a392c; border: 1px solid #6b523d; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+button:hover { background: #5b4737; }
+button.main { background: var(--warm); border-color: var(--warm); color: var(--warm-text); font-weight: 700; }
+button.main:hover { background: #f5b156; }
+button:focus-visible { outline: 2px solid #ffe0a8; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+button.sw { width: 24px; height: 24px; padding: 0; border: 2px solid transparent; }
+button.sw[aria-pressed="true"] { border-color: #fff; }
+.card-status { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.task-heading { margin: 16px 0 0; font-size: 13px; }
+.task-list { max-height: 230px; overflow-y: auto; }
+.compact-quota { padding: 0 8px; font-size: 11px; line-height: 1.55; font-weight: 400; font-variant-numeric: tabular-nums; }
+.quota-line { display: grid; grid-template-columns: 37px 49px 1fr; column-gap: 5px; white-space: nowrap; }
+.quota-line b { font-size: 11px; }
+.quota-line .quota-low { color: #ffba97; font-weight: 700; }
+.urgent .quota-line .quota-low { color: #5b2013; }
+.quota-form label { display: grid; grid-template-columns: 1fr minmax(0, 166px); gap: 6px; align-items: center; margin: 7px 0; }
+.quota-form input { width: 100%; min-width: 0; padding: 4px 6px; color: var(--text); background: #2c211a; border: 1px solid #6b523d; border-radius: 4px; font: inherit; }
+.quota-error { color: #ffc0a4; }
+.bubble-body { width: 480px; cursor: pointer; }
+#bubble { width: max-content; max-width: 480px; text-wrap: balance; padding: 10px 14px; border: 1px solid #a57a4c; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+#bubble:hover { background: #3f3026; }
+.recap-total { font-size: 18px; font-weight: 700; }
+.bars { margin-top: 6px; }
+.bar { margin: 7px 0; }
+.bar-text { display: flex; justify-content: space-between; gap: 10px; }
+.bar-text b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-text span { flex: none; }
+.track { height: 8px; margin-top: 3px; background: #241a14; }
+.track i { display: block; height: 100%; min-width: 3px; }
+.small { font-size: 11px; margin-top: 12px; }

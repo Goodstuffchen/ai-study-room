@@ -1,0 +1,7 @@
+{
+  "name": "ai-study-usage",
+  "version": "1.0.2",
+  "license": "MIT",
+  "author": { "name": "AI 書房" },
+  "description": "把 Claude Code 的 5 小時與每週額度同步到本機 AI 書房"
+}

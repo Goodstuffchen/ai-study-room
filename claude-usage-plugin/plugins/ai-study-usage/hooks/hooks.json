@@ -1,0 +1,4 @@
+{
+  "description": "每輪結束時將 Claude 訂閱額度寫入本機書房資料夾",
+  "modules": ["./register.js"]
+}

@@ -1,0 +1,35 @@
+appId: AIStudy.Library
+productName: AI 書房
+copyright: Copyright © 2026 Goodstuffchen
+directories: { output: dist, buildResources: build }
+electronLanguages: [zh-TW, en-US]
+files:
+  - src/**
+  - assets/**
+  - package.json
+asarUnpack: [assets/**]
+afterPack: build/after-pack.js
+extraResources:
+  - { from: vendor/node.exe, to: node/node.exe }
+  - { from: vendor/LICENSE, to: node/LICENSE }
+  - { from: node_modules/koffi/LICENSE.txt, to: koffi-LICENSE.txt }
+  - { from: claude-usage-plugin, to: claude-usage-plugin }
+extraFiles:
+  - { from: LICENSE, to: LICENSE.txt }
+  - { from: build/第三方授權.txt, to: 第三方授權.txt }
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  executableName: AIStudy
+  icon: assets/icon.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: AI-Study-Room-Setup-${version}.${ext}
+  include: build/installer.nsh
+  installerLanguages: [zh_TW]
+  language: '1028'
+  shortcutName: AI 書房
+  createDesktopShortcut: true
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+publish: null

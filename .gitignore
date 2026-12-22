@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# 附帶的 Node.js，由 tools/fetch-node.js 下載並核對
+vendor/
+*.log
+*.tmp
+*.lnk
+.claude/settings.local.json
+.private-words

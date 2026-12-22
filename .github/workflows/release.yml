@@ -1,0 +1,33 @@
+# 推送 v1.2.3 這樣的標籤時，在 GitHub 的電腦上打包並發佈。
+# 1.0.0 以前的版本標成測試版。更新內容取自 CHANGELOG.md。
+name: 發佈
+on:
+  push: { tags: ['v*.*.*'] }
+permissions: { contents: read }
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions: { contents: write }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24 }
+      - name: 標籤要和 package.json 的版本一樣
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm test
+      - run: npm run check:private
+      - run: node tools/fetch-node.js
+      - run: npm run dist
+      - name: 產生檢查碼和更新內容
+        run: |
+          cd dist && sha256sum AI-Study-Room-Setup-*.exe > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
+          node tools/release-notes.js "${GITHUB_REF_NAME#v}" > dist/notes.md
+      - name: 發佈
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          pre=""; case "$GITHUB_REF_NAME" in v0.*) pre="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" dist/AI-Study-Room-Setup-*.exe dist/SHA256SUMS.txt --title "AI 書房 $GITHUB_REF_NAME" --notes-file dist/notes.md --verify-tag $pre

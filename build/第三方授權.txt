@@ -1,0 +1,16 @@
+AI 書房本身採用 MIT 授權，全文在 LICENSE.txt。
+
+本程式附帶下列開放原始碼軟體，各自依原本的授權提供：
+
+Electron（MIT）
+  授權全文：LICENSE.electron.txt
+  內含的 Chromium 等元件：LICENSES.chromium.html
+
+Node.js（MIT 與其他授權）
+  授權全文：resources\node\LICENSE
+
+koffi（MIT）
+  授權全文：resources\koffi-LICENSE.txt
+
+AI 書房的角色和畫面都是原創。Claude 是 Anthropic 的商標，Codex 和 ChatGPT 是 OpenAI 的商標。
+本程式與 Anthropic、OpenAI 沒有關係，也沒有經過它們的認可。

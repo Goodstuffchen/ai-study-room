@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>AI 書房設定</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<header><h1>AI 書房設定</h1><button type="button" id="cancel">關閉</button></header>
+<form id="settings">
+  <main>
+    <section aria-labelledby="room-title">
+      <h2 id="room-title">書房</h2>
+      <label>減少動態<select name="motion"><option value="">跟隨 Windows</option><option value="on">開啟</option><option value="off">關閉</option></select></label>
+      <label>節日裝飾<input type="checkbox" name="holidays"></label>
+      <label>下雨聲<input type="checkbox" name="rain"></label>
+      <label>翻書聲<input type="checkbox" name="pages"></label>
+      <label>柴火聲<input type="checkbox" name="fire"></label>
+      <label>窗外的鳥叫、蟲鳴和風聲<input type="checkbox" name="outside"></label>
+      <label>環境音音量<input type="range" name="volume" min="0" max="100" step="5"></label>
+    </section>
+    <section aria-labelledby="names-title">
+      <h2 id="names-title">角色暱稱</h2>
+      <label>狐狸（Claude）<input class="nick" name="nick-claude" type="text" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <label>貓頭鷹（Codex）<input class="nick" name="nick-codex" type="text" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <label>老鼠（小助理）<input class="nick" name="nick-mouse" type="text" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <label>貓<input class="nick" name="nick-cat" type="text" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <p class="hint">只在書房裡顯示，最多 12 個字。留空就不顯示暱稱。</p>
+    </section>
+    <section aria-labelledby="operation-title">
+      <h2 id="operation-title">操作與通知</h2>
+      <label>切換快捷鍵<input name="shortcut" id="shortcut" type="text" spellcheck="false" readonly aria-describedby="shortcut-hint"></label>
+      <p id="shortcut-hint"></p>
+      <label>跳到等最久的快捷鍵<input name="jumpShortcut" id="jumpShortcut" type="text" spellcheck="false" readonly aria-describedby="jumpShortcut-hint"></label>
+      <p id="jumpShortcut-hint"></p>
+      <label>Windows 通知聲音<input type="checkbox" name="notificationSound"></label>
+      <label>登入 Windows 時啟動<input type="checkbox" name="launchAtLogin"></label>
+    </section>
+    <details id="advanced">
+      <summary>進階：時間門檻</summary>
+      <label>等待多久才提醒<span><input type="number" name="waitDelay" min="1" max="60" required> 秒</span></label>
+      <label>已查看或未處理，再提醒一次<span><input type="number" name="recheck" min="1" max="120" required> 分鐘</span></label>
+      <label>做完後到沙發休息<span><input type="number" name="rest" min="1" max="120" required> 分鐘</span></label>
+      <label>做完後離開書房<span><input type="number" name="leave" min="2" max="1440" required> 分鐘</span></label>
+      <label>工作中沒動靜，顯示可能卡住<span><input type="number" name="stuck" min="1" max="120" required> 分鐘</span></label>
+      <label>工作中沒動靜，離開書房<span><input type="number" name="stuckLeave" min="2" max="1440" required> 分鐘</span></label>
+      <label>子任務沒動靜，停止等待<span><input type="number" name="subSilent" min="1" max="120" required> 分鐘</span></label>
+      <label>每日換日時間<span><input type="number" name="dayStartHour" min="0" max="23" required> 時</span></label>
+    </details>
+  </main>
+  <footer>
+    <p id="error" role="alert" hidden></p>
+    <div><button id="defaults" type="button">恢復預設值</button><button id="save" type="submit">儲存設定</button></div>
+  </footer>
+</form>
+<script src="room-audio.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

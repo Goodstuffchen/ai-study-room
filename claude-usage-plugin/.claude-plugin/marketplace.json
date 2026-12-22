@@ -1,0 +1,12 @@
+{
+  "name": "ai-study-local",
+  "metadata": { "description": "AI 書房的本機 Claude Code 整合" },
+  "owner": { "name": "AI 書房" },
+  "plugins": [
+    {
+      "name": "ai-study-usage",
+      "description": "把 Claude Code 的 5 小時與每週額度同步到本機 AI 書房",
+      "source": "./plugins/ai-study-usage"
+    }
+  ]
+}
