@@ -2,7 +2,7 @@
 
 格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號遵循[語意化版本](https://semver.org/lang/zh-TW/)。
 
-## [未發佈]
+## [0.10.1] - 2026-12-23
 
 ### 修正
 - 接兩個以上的螢幕時，在別的螢幕工作不會再讓全螢幕書房收回窄條。切到書房那個螢幕上的程式才會收。
@@ -38,5 +38,6 @@
 - 安裝檔沒有程式簽章，Windows 會跳出警告。
 - 多螢幕、使用電池和長時間執行的情況測試得還不多。
 
+[0.10.1]: https://github.com/Goodstuffchen/ai-study-room/releases/tag/v0.10.1
 [0.10.0]: https://github.com/Goodstuffchen/ai-study-room/releases/tag/v0.10.0
 [0.9.4]: https://github.com/Goodstuffchen/ai-study-room/releases/tag/v0.9.4
