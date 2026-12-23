@@ -29,4 +29,12 @@ function fullscreenOver(handleBuffer) {
   const a = i.rcMonitor;
   return r.left <= a.left && r.top <= a.top && r.right >= a.right && r.bottom >= a.bottom && (api.style(h, -16) & WS_CAPTION) !== WS_CAPTION;
 }
-module.exports = { fullscreenOver };
+// 最前面的視窗，以及它和自己的視窗是不是在同一個螢幕
+function frontWindow(handleBuffer) {
+  if (!api) return undefined;
+  const h = api.fg();
+  if (!h) return null;
+  const buf = Buffer.alloc(512), n = api.cls(h, buf, 256);
+  return { cls: buf.toString('utf16le', 0, n * 2), same: Number(api.mon(h, 2)) === Number(api.mon(Number(handleBuffer.readBigUInt64LE(0)), 2)) };
+}
+module.exports = { fullscreenOver, frontWindow };

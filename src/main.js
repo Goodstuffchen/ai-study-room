@@ -8,7 +8,8 @@ const { NextWait, jumpText, calmText } = require('./next-wait');
 const mini = require('./mini');
 const { Weather, NAMES: WEATHER } = require('./weather');
 const { logError, readErrors, scrub } = require('./errors');
-const { fullscreenOver } = require('./fullscreen');
+const { fullscreenOver, frontWindow } = require('./fullscreen');
+const { placeOf, leaves } = require('./room-leave');
 const hooks = require('./hooks');
 const { loginEntry } = require('./login');
 const Sprites = require('./ui/sprites');
@@ -265,12 +266,12 @@ function openRoom(small = config.room?.mode === 'mini', display = small ? miniDi
   }, 'room.html');
   const current = room = { window, mini: small, display: display.id, ready: false, blocker: null, openedAt: Date.now(), sent: '', banner: null };
   window.on('closed', () => releaseRoom(current));
-  // 切到別的程式就收回窄條，免得一直置頂蓋住其他視窗。焦點換到書房自己的設定頁或小卡時不收
   window.on('blur', () => setTimeout(() => {
-    if (room !== current || quitting || small) return;
-    if (BrowserWindow.getFocusedWindow()) return;
-    closeRoom();
+    if (room !== current || quitting || small || window.isFocused()) return;
+    current.left = true;
+    checkRoomLeft();
   }, 200));
+  window.on('focus', () => { current.left = false; });
   window.webContents.on('render-process-gone', () => { if (room === current) closeRoom(); });
   window.once('ready-to-show', () => {
     if (room !== current) return;
@@ -291,6 +292,12 @@ function keepMini(b) {
   room.window.setBounds(b);
   config.room.mini = { x: b.x, y: b.y, width: b.width };
   store('config.json', config);
+}
+// 切到同一個螢幕的程式就收回窄條，免得一直置頂蓋住它。焦點換到書房自己的設定頁或小卡時不收。
+// 在別的螢幕工作時留著，之後每秒再看一次有沒有切回書房這個螢幕
+function checkRoomLeft() {
+  if (!room?.left || BrowserWindow.getFocusedWindow()) return;
+  if (leaves(placeOf(frontWindow(room.window.getNativeWindowHandle())), screen.getAllDisplays().length)) closeRoom();
 }
 function toggleRoom() { if (room) closeRoom(); else openRoom(); }
 function nextRoomDisplay() {
@@ -847,7 +854,7 @@ function start() {
   try { firstGuide(); } catch (e) { console.error(e.message); }
   refreshUsage();
   setInterval(refreshUsage, 30e3);
-  setInterval(() => { if (!syncJournal()) step(); checkFullscreen(); checkAway(); }, SPEED > 1 ? 200 : 1000);
+  setInterval(() => { if (!syncJournal()) step(); if (screen.getAllDisplays().length > 1) checkRoomLeft(); checkFullscreen(); checkAway(); }, SPEED > 1 ? 200 : 1000);
   setInterval(() => store('state.json', study.save()), MIN);
   setInterval(checkHealth, 5 * MIN); setInterval(checkQuiet, 30 * MIN);
   for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(ev, () => {
